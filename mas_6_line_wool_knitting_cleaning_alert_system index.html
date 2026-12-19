@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAS 6 LINE - Wool Knitting & Cleaning Alert System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Sinhala -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- QRCode.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Sinhala', sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar for tables */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    /* Print styles for QR Codes */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 12px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .qr-print-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border: 2px solid #0f172a !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (No alert() used) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="bg-blue-600 p-2 rounded-xl shadow-inner flex items-center justify-center shrink-0">
+          <i data-lucide="layers" class="w-6 h-6 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight flex items-center gap-2 flex-wrap">
+            MAS <span class="bg-amber-400 text-slate-900 text-xs px-2 py-0.5 rounded-full font-extrabold">6 LINE</span>
+            <!-- Online Sync Badge -->
+            <span id="sync-badge" class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+              <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="sync-text">Connecting...</span>
+            </span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-300 leading-tight truncate">
+            Wool Knitting & Cleaning Alert System • වූල් ගාමන්ට් පිරිසිදු කිරීමේ පද්ධතිය
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Right Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openResetAllModal()" title="Reset All Data" class="bg-red-900/60 hover:bg-red-800 border border-red-700/80 text-red-100 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4 text-red-300"></i>
+          <span class="hidden md:inline">Reset All</span>
+        </button>
+        <button onclick="openAddMachineModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+          <span class="hidden sm:inline">Add Machine</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-slate-800/90 border-t border-slate-700/80">
+      <div class="max-w-7xl mx-auto px-2 sm:px-4 flex gap-1 sm:gap-2 overflow-x-auto">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-blue-400 text-white transition whitespace-nowrap">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Dashboard / මැශින්</span>
+        </button>
+        <button data-tab="qrcodes" onclick="switchTab('qrcodes')" class="tab-btn flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white transition whitespace-nowrap">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span>QR Codes</span>
+        </button>
+        <button data-tab="history" onclick="switchTab('history')" class="tab-btn flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white transition whitespace-nowrap">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>History / වාර්තා</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="space-y-4">
+      <!-- Summary Stats -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Total Machines</p>
+            <p class="text-[11px] text-slate-400">මුළු මැශින් ගණන</p>
+            <p id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">12</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="cpu" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold text-amber-600 uppercase tracking-wide">Clean Soon (120+)</p>
+            <p class="text-[11px] text-slate-400">පිරිසිදු කිරීමට ආසන්න</p>
+            <p id="stat-warning" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-red-200 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold text-red-600 uppercase tracking-wide">Critical (200+)</p>
+            <p class="text-[11px] text-slate-400">වහාම පිරිසිදු කරන්න</p>
+            <p id="stat-critical" class="text-2xl sm:text-3xl font-extrabold text-red-600 mt-1">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+            <i data-lucide="siren" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wide">Garments Knitted</p>
+            <p class="text-[11px] text-slate-400">මුළු ගාමන්ට් (Clean පසු)</p>
+            <p id="stat-garments" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="shirt" class="w-6 h-6"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="search-input" oninput="renderDashboard()" type="text" placeholder="Search Machine No (උදා: 1779, 18D3)..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition" />
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition">All / සියල්ල</button>
+          <button onclick="setFilter('good')" id="filter-good" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">Good (&lt;120)</button>
+          <button onclick="setFilter('warning')" id="filter-warning" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition">Clean Soon (120+)</button>
+          <button onclick="setFilter('critical')" id="filter-critical" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-red-50 hover:text-red-700 transition">Critical (200+)</button>
+        </div>
+      </div>
+
+      <!-- Machine Cards Grid -->
+      <div id="machines-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: QR CODES ==================== -->
+    <section id="tab-qrcodes" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="qr-code" class="w-5 h-5 text-blue-600"></i>
+            Machine QR Codes (Scan & Enter)
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            මැශින් එකේ QR Code එක Phone Camera එකෙන් Scan කළ විට එම මැශින් එකේ Add Garments / Clean පිටුව කෙලින්ම විවෘත වේ.
+          </p>
+        </div>
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>QR Codes Print කරන්න</span>
+        </button>
+      </div>
+
+      <!-- Printable Grid -->
+      <div id="print-area" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: HISTORY LOG ==================== -->
+    <section id="tab-history" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="history" class="w-5 h-5 text-blue-600"></i>
+            History Log / වාර්තා
+          </h2>
+          <p class="text-xs text-slate-500">ඇතුළත් කළ ගාමන්ට් සහ පිරිසිදු කළ (CLEANED) වාර්තා (Online Saved).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+            <input id="history-search-input" oninput="renderHistory()" type="text" placeholder="Search EPF/ETF or Style..." class="pl-8 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 w-44 sm:w-52" />
+          </div>
+          <select id="history-filter-machine" onchange="renderHistory()" class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">All Machines / සියලු මැශින්</option>
+          </select>
+          <select id="history-filter-shift" onchange="renderHistory()" class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">All Shifts (A, B, C)</option>
+            <option value="A">Shift A</option>
+            <option value="B">Shift B</option>
+            <option value="C">Shift C</option>
+          </select>
+          <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Export CSV</span>
+          </button>
+          <button onclick="openResetAllModal()" class="bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Reset All</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-bold">
+              <tr>
+                <th class="px-4 py-3 whitespace-nowrap">Date / Time (දිනය / වේලාව)</th>
+                <th class="px-4 py-3 whitespace-nowrap">Machine No</th>
+                <th class="px-4 py-3 whitespace-nowrap">Action</th>
+                <th class="px-4 py-3 whitespace-nowrap text-right">Qty</th>
+                <th class="px-4 py-3 whitespace-nowrap">EPF / ETF No</th>
+                <th class="px-4 py-3 whitespace-nowrap">Style</th>
+                <th class="px-4 py-3 whitespace-nowrap text-center">Shift</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="history-empty" class="hidden text-center py-10 px-4">
+          <i data-lucide="clipboard-list" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+          <p class="text-sm font-medium text-slate-500">තවම වාර්තා කිසිවක් නොමැත (No records yet)</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500 no-print">
+    MAS 6 LINE • Wool Garment Knitting Machine Tracking System •
+    <span id="footer-sync-status" class="text-amber-600 font-semibold">Connecting Online...</span>
+  </footer>
+
+  <!-- ==================== MODAL: ADD GARMENTS / OPERATOR ENTRY ==================== -->
+  <div id="entry-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[92vh] overflow-y-auto">
+      <!-- Modal Header -->
+      <div class="bg-slate-900 text-white px-5 py-4 rounded-t-3xl flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-semibold text-blue-300 uppercase tracking-wider">6 LINE • Add Garments</span>
+          <h3 class="text-xl font-extrabold flex items-center gap-2">
+            Machine <span id="entry-machine-title" class="text-amber-400">1779</span>
+          </h3>
+        </div>
+        <button onclick="closeEntryModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Current Status Strip -->
+      <div id="entry-status-strip" class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-semibold">
+        <span class="text-slate-600">Current Count / දැනට ගණන:</span>
+        <span id="entry-current-count" class="text-sm font-extrabold text-slate-900">0 / 200</span>
+      </div>
+
+      <!-- Form -->
+      <form id="entry-form" onsubmit="submitGarmentEntry(event)" class="p-5 space-y-4">
+        <input type="hidden" id="entry-machine-id" />
+
+        <!-- Operator EPF / ETF -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            Operator EPF / ETF No (EPF / ETF අංකය) <span class="text-red-500">*</span>
+          </label>
+          <input id="entry-etf" type="text" required placeholder="උදා: 12345" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
+        </div>
+
+        <!-- Style -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            Garment Style (Style අංකය) <span class="text-red-500">*</span>
+          </label>
+          <input id="entry-style" type="text" required placeholder="උදා: WL-204" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
+        </div>
+
+        <!-- Shift A, B, C -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">
+            Shift (සේවා මුරය) <span class="text-red-500">*</span>
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectShift('entry', 'A')" class="entry-shift-btn py-2.5 rounded-xl font-bold text-sm border-2 border-blue-600 bg-blue-600 text-white transition" data-shift="A">Shift A</button>
+            <button type="button" onclick="selectShift('entry', 'B')" class="entry-shift-btn py-2.5 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-700 hover:border-blue-300 transition" data-shift="B">Shift B</button>
+            <button type="button" onclick="selectShift('entry', 'C')" class="entry-shift-btn py-2.5 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-700 hover:border-blue-300 transition" data-shift="C">Shift C</button>
+          </div>
+          <input type="hidden" id="entry-shift" value="A" />
+        </div>
+
+        <!-- Quantity -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            Garment Quantity to Add (ගාමන්ට් ගණන) <span class="text-red-500">*</span>
+          </label>
+          <input id="entry-qty" type="number" min="1" max="500" required placeholder="ගණන ඇතුළත් කරන්න" class="w-full px-3.5 py-2.5 text-base font-bold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
+          <div class="grid grid-cols-3 gap-2 mt-2">
+            <button type="button" onclick="addQuickQty(10)" class="py-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 font-bold text-xs transition">+10</button>
+            <button type="button" onclick="addQuickQty(20)" class="py-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 font-bold text-xs transition">+20</button>
+            <button type="button" onclick="addQuickQty(50)" class="py-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 font-bold text-xs transition">+50</button>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button id="entry-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>Save Online / ඇතුළත් කරන්න</span>
+        </button>
+
+        <!-- Divider & Direct Clean Action -->
+        <div class="pt-3 border-t border-slate-200">
+          <button type="button" onclick="switchToCleanFromEntry()" class="w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Mark as Cleaned / පිරිසිදු කළා</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MARK AS CLEANED ==================== -->
+  <div id="clean-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="bg-emerald-600 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-semibold text-emerald-100 uppercase tracking-wider">Reset Machine Count</span>
+          <h3 class="text-xl font-extrabold flex items-center gap-2">
+            Clean <span id="clean-machine-title" class="text-amber-200">1779</span>
+          </h3>
+        </div>
+        <button onclick="closeCleanModal()" class="p-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="clean-form" onsubmit="submitCleanAction(event)" class="p-5 space-y-4">
+        <input type="hidden" id="clean-machine-id" />
+        <p class="text-xs text-slate-600 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+          මෙම මැශින් එක පිරිසිදු කළ බව සටහන් කළ විට දැනට ඇති ගාමන්ට් ගණන <strong>0</strong> දක්වා නැවත සකස් වේ (Reset to 0).
+        </p>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            Cleaner / Operator EPF / ETF No (EPF / ETF අංකය) <span class="text-red-500">*</span>
+          </label>
+          <input id="clean-etf" type="text" required placeholder="උදා: 12345" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">
+            Shift (සේවා මුරය) <span class="text-red-500">*</span>
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectShift('clean', 'A')" class="clean-shift-btn py-2.5 rounded-xl font-bold text-sm border-2 border-emerald-600 bg-emerald-600 text-white transition" data-shift="A">Shift A</button>
+            <button type="button" onclick="selectShift('clean', 'B')" class="clean-shift-btn py-2.5 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-700 hover:border-emerald-300 transition" data-shift="B">Shift B</button>
+            <button type="button" onclick="selectShift('clean', 'C')" class="clean-shift-btn py-2.5 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-700 hover:border-emerald-300 transition" data-shift="C">Shift C</button>
+          </div>
+          <input type="hidden" id="clean-shift" value="A" />
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeCleanModal()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">Cancel</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Confirm Clean</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD NEW MACHINE ==================== -->
+  <div id="add-machine-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-lg font-bold">Add New Machine</h3>
+        <button onclick="closeAddMachineModal()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="submitNewMachine(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            Machine Number (මැශින් අංකය) <span class="text-red-500">*</span>
+          </label>
+          <input id="new-machine-no" type="text" required placeholder="උදා: 2505" class="w-full px-3.5 py-2.5 text-sm uppercase bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition">
+          Add Machine / එක් කරන්න
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MACHINE DETAILS & HISTORY LOG ==================== -->
+  <div id="machine-log-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <span class="text-[11px] font-semibold text-blue-300 uppercase tracking-wider">Machine History / මැශින් වාර්තා</span>
+          <h3 class="text-xl font-extrabold flex items-center gap-2">
+            Machine <span id="machine-log-title" class="text-amber-400">1779</span>
+            <span id="machine-log-count-badge" class="text-xs bg-slate-800 border border-slate-700 text-slate-200 px-2.5 py-0.5 rounded-full font-bold">0 entries</span>
+          </h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportMachineCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Export CSV</span>
+          </button>
+          <button type="button" onclick="closeMachineLogModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div>
+          <span class="text-slate-500 font-medium">Current Count:</span>
+          <span id="machine-log-current-qty" class="font-extrabold text-slate-900 ml-1">0 / 200</span>
+        </div>
+        <div>
+          <span class="text-slate-500 font-medium">Last Updated:</span>
+          <span id="machine-log-last-updated" class="font-bold text-slate-700 ml-1">-</span>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-100 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-bold sticky top-0">
+              <tr>
+                <th class="px-4 py-2.5 whitespace-nowrap">Date / Time</th>
+                <th class="px-4 py-2.5 whitespace-nowrap">Action</th>
+                <th class="px-4 py-2.5 whitespace-nowrap text-right">Qty</th>
+                <th class="px-4 py-2.5 whitespace-nowrap">EPF / ETF No</th>
+                <th class="px-4 py-2.5 whitespace-nowrap">Style</th>
+                <th class="px-4 py-2.5 whitespace-nowrap text-center">Shift</th>
+              </tr>
+            </thead>
+            <tbody id="machine-log-tbody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="machine-log-empty" class="hidden text-center py-10 px-4">
+          <i data-lucide="clipboard-list" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+          <p class="text-sm font-medium text-slate-500">මෙම මැශින් එක සඳහා තවම වාර්තා නොමැත (No entries yet)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRM RESET ALL DATA ==================== -->
+  <div id="reset-all-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden">
+      <div class="bg-red-600 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-lg font-extrabold flex items-center gap-2">
+          <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+          Reset All Data / සියල්ල මකන්න
+        </h3>
+        <button onclick="closeResetAllModal()" class="p-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-slate-700 font-medium">
+          සියලුම මැශින් වල ගාමන්ට් ගණන <strong>0</strong> දක්වා reset කර, සියලුම <strong>History වාර්තා</strong> මකා දැමීමට අවශ්‍යද?
+        </p>
+        <p class="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">
+          This will permanently reset all machines to 0 and clear all online history logs across all devices.
+        </p>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeResetAllModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+            Cancel / එපා
+          </button>
+          <button id="confirm-reset-all-btn" type="button" onclick="confirmResetAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Yes, Reset All</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC (FIREBASE + REAL-TIME SYNC) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      updateDoc,
+      addDoc,
+      deleteDoc,
+      getDocs,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Pre-populated 12 machines from MAS 6 LINE
+    const INITIAL_MACHINES = [
+      '1779', '18D3', '1424', '2022',
+      '1224', '1903', '1582', '1637',
+      '20D2', '2301', '2401', '15G01'
+    ];
+
+    const WARNING_LIMIT = 120;
+    const CRITICAL_LIMIT = 200;
+
+    // App State (synced in real-time with Firestore)
+    let machines = INITIAL_MACHINES.map(id => ({
+      id,
+      count: 0,
+      lastCleaned: null,
+      lastAddedAt: null,
+      lastStyle: '-',
+      lastEtf: '-',
+      lastShift: '-',
+      order: INITIAL_MACHINES.indexOf(id)
+    }));
+    let historyLogs = [];
+    let currentFilter = 'all';
+    let qrScannedHandled = false;
+    let activeLogMachineId = null;
+
+    // Format ISO timestamp to readable Date & Time
+    function formatDateTime(isoStr) {
+      if (!isoStr) return '-';
+      const dt = new Date(isoStr);
+      if (isNaN(dt.getTime())) return '-';
+      const dateStr = dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const timeStr = dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      return `${dateStr} • ${timeStr}`;
+    }
+
+    // Firebase state and collection helpers
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'mas-6-line-wool';
+
+    function getMachinesCol() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'machines');
+    }
+    function getMachineDoc(id) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'machines', id);
+    }
+    function getHistoryCol() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'history');
+    }
+    function getHistoryDoc(id) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'history', id);
+    }
+
+    // Update Online / Offline Sync Status Badge in Header & Footer
+    function setSyncStatus(status, label) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-text');
+      const footer = document.getElementById('footer-sync-status');
+
+      if (text) text.textContent = label;
+      if (footer) footer.textContent = label;
+
+      if (dot) {
+        if (status === 'online') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        } else if (status === 'offline') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        }
+      }
+
+      if (footer) {
+        footer.className = status === 'online'
+          ? 'text-emerald-600 font-semibold'
+          : 'text-amber-600 font-semibold';
+      }
+    }
+
+    // Initialize Firebase Auth & Real-Time Listeners
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          setSyncStatus('offline', 'Offline Cache');
+          renderDashboard();
+          checkQrUrlParam();
+          return;
+        }
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Authenticate FIRST before any Firestore operations
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) return;
+
+        // Seed the 12 initial machines if Firestore collection is empty (first-time setup only)
+        const snap = await getDocs(getMachinesCol());
+        if (snap.empty) {
+          await Promise.all(
+            INITIAL_MACHINES.map((id, idx) =>
+              setDoc(getMachineDoc(id), {
+                id,
+                count: 0,
+                lastCleaned: null,
+                lastAddedAt: null,
+                lastStyle: '-',
+                lastEtf: '-',
+                lastShift: '-',
+                order: idx
+              })
+            )
+          );
+        }
+
+        // Real-time listener for Machines
+        onSnapshot(
+          getMachinesCol(),
+          (snapshot) => {
+            const loaded = [];
+            snapshot.forEach(docSnap => {
+              const data = docSnap.data();
+              loaded.push({
+                id: data.id || docSnap.id,
+                count: Number(data.count) || 0,
+                lastCleaned: data.lastCleaned || null,
+                lastAddedAt: data.lastAddedAt || null,
+                lastStyle: data.lastStyle || '-',
+                lastEtf: data.lastEtf || '-',
+                lastShift: data.lastShift || '-',
+                order: typeof data.order === 'number' ? data.order : 999
+              });
+            });
+            loaded.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+            machines = loaded;
+            setSyncStatus('online', 'Online • Synced');
+            renderDashboard();
+            if (!document.getElementById('tab-qrcodes').classList.contains('hidden')) {
+              renderQRCodes();
+            }
+            checkQrUrlParam();
+          },
+          (error) => {
+            console.error('Machines listener error:', error);
+            setSyncStatus('offline', 'Sync Error');
+          }
+        );
+
+        // Real-time listener for History Logs (no orderBy in query per RULE 2; sorted in JS)
+        onSnapshot(
+          getHistoryCol(),
+          (snapshot) => {
+            const loadedLogs = [];
+            snapshot.forEach(docSnap => {
+              loadedLogs.push({ docId: docSnap.id, ...docSnap.data() });
+            });
+            loadedLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            historyLogs = loadedLogs;
+            if (!document.getElementById('tab-history').classList.contains('hidden')) {
+              renderHistory();
+            }
+            if (activeLogMachineId && !document.getElementById('machine-log-modal').classList.contains('hidden')) {
+              renderMachineLogModal(activeLogMachineId);
+            }
+          },
+          (error) => {
+            console.error('History listener error:', error);
+          }
+        );
+      } catch (err) {
+        console.error('Firebase initialization failed:', err);
+        setSyncStatus('offline', 'Offline Cache');
+        renderDashboard();
+        checkQrUrlParam();
+      }
+    }
+
+    // Handle ?machine=XYZ QR scan URL parameter once machines load
+    function checkQrUrlParam() {
+      if (qrScannedHandled) return;
+      const params = new URLSearchParams(window.location.search);
+      const scannedMachine = params.get('machine');
+      if (scannedMachine) {
+        qrScannedHandled = true;
+        const match = machines.find(m => m.id.toLowerCase() === scannedMachine.trim().toLowerCase());
+        if (match) {
+          openEntryModal(match.id);
+        } else {
+          showToast(`QR Scan: මැශින් "${scannedMachine}" හමු නොවීය.`, 'warning');
+        }
+      }
+    }
+
+    // Determine machine status helper
+    function getStatus(count) {
+      if (count >= CRITICAL_LIMIT) {
+        return {
+          key: 'critical',
+          label: 'CLEAN NOW / පිරිසිදු කරන්න',
+          shortLabel: 'CRITICAL',
+          badgeClass: 'bg-red-600 text-white animate-pulse',
+          cardBorder: 'border-red-400 ring-2 ring-red-100',
+          barColor: 'bg-red-600',
+          textColor: 'text-red-600'
+        };
+      }
+      if (count >= WARNING_LIMIT) {
+        return {
+          key: 'warning',
+          label: 'Clean Soon / ඉක්මනින් පිරිසිදු කරන්න',
+          shortLabel: '120+ WARN',
+          badgeClass: 'bg-amber-500 text-white',
+          cardBorder: 'border-amber-300',
+          barColor: 'bg-amber-500',
+          textColor: 'text-amber-600'
+        };
+      }
+      return {
+        key: 'good',
+        label: 'Good / හොඳයි',
+        shortLabel: 'GOOD',
+        badgeClass: 'bg-emerald-100 text-emerald-700',
+        cardBorder: 'border-slate-200 hover:border-blue-300',
+        barColor: 'bg-emerald-500',
+        textColor: 'text-emerald-700'
+      };
+    }
+
+    // Toast notification helper
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold flex items-center gap-2 pointer-events-auto transition-all duration-300`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    // Tab switching
+    function switchTab(tabName) {
+      document.getElementById('tab-dashboard').classList.toggle('hidden', tabName !== 'dashboard');
+      document.getElementById('tab-qrcodes').classList.toggle('hidden', tabName !== 'qrcodes');
+      document.getElementById('tab-history').classList.toggle('hidden', tabName !== 'history');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('border-blue-400', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+        btn.classList.toggle('text-slate-300', !isActive);
+      });
+
+      if (tabName === 'qrcodes') renderQRCodes();
+      if (tabName === 'history') renderHistory();
+      if (tabName === 'dashboard') renderDashboard();
+    }
+
+    // Filter button handler
+    function setFilter(filterKey) {
+      currentFilter = filterKey;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.className = 'filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      const activeBtn = document.getElementById(`filter-${filterKey}`);
+      if (activeBtn) {
+        activeBtn.className = 'filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition';
+      }
+      renderDashboard();
+    }
+
+    // Render Dashboard Stats & Cards
+    function renderDashboard() {
+      const total = machines.length;
+      const warning = machines.filter(m => m.count >= WARNING_LIMIT && m.count < CRITICAL_LIMIT).length;
+      const critical = machines.filter(m => m.count >= CRITICAL_LIMIT).length;
+      const totalGarments = machines.reduce((sum, m) => sum + m.count, 0);
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-warning').textContent = warning;
+      document.getElementById('stat-critical').textContent = critical;
+      document.getElementById('stat-garments').textContent = totalGarments;
+
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const filtered = machines.filter(m => {
+        const status = getStatus(m.count).key;
+        const matchesFilter = currentFilter === 'all' || status === currentFilter;
+        const matchesSearch = !query || m.id.toLowerCase().includes(query);
+        return matchesFilter && matchesSearch;
+      });
+
+      const grid = document.getElementById('machines-grid');
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200">
+            <p class="text-slate-500 font-medium text-sm">ගැලපෙන මැශින් හමු නොවීය (No machines found)</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(m => {
+        const status = getStatus(m.count);
+        const pct = Math.min(100, Math.round((m.count / CRITICAL_LIMIT) * 100));
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl p-4 shadow-sm border ${status.cardBorder} flex flex-col justify-between transition`;
+        card.innerHTML = `
+          <div>
+            <!-- Top Row -->
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">6 LINE • MACHINE</span>
+                <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight leading-none mt-0.5">${m.id}</h3>
+              </div>
+              <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${status.badgeClass} whitespace-nowrap">
+                ${status.shortLabel}
+              </span>
+            </div>
+
+            <!-- Count & Progress -->
+            <div class="mb-3">
+              <div class="flex items-baseline justify-between mb-1">
+                <span class="text-xs font-semibold text-slate-500">Garments</span>
+                <span class="text-sm font-extrabold ${status.textColor}">${m.count} <span class="text-slate-400 font-medium text-xs">/ 200</span></span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+                <div class="h-full ${status.barColor} transition-all duration-500 rounded-full" style="width: ${pct}%"></div>
+              </div>
+              <p class="text-[11px] font-semibold mt-1.5 ${status.textColor}">${status.label}</p>
+            </div>
+
+            <!-- Last Meta -->
+            <div class="grid grid-cols-3 gap-1 text-[10px] bg-slate-50 rounded-xl p-2 mb-2 border border-slate-100">
+              <div>
+                <span class="text-slate-400 block">EPF / ETF</span>
+                <span class="font-bold text-slate-700 truncate block">${m.lastEtf}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">Style</span>
+                <span class="font-bold text-slate-700 truncate block">${m.lastStyle}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">Shift</span>
+                <span class="font-bold text-slate-700">${m.lastShift}</span>
+              </div>
+            </div>
+
+            <!-- Last Updated Date & Time -->
+            <div class="flex items-center gap-1.5 text-[10px] text-slate-500 bg-slate-50/70 rounded-lg px-2 py-1 mb-3 border border-slate-100">
+              <i data-lucide="clock" class="w-3 h-3 text-slate-400 shrink-0"></i>
+              <span class="truncate font-medium">${formatDateTime(m.lastAddedAt || m.lastCleaned)}</span>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="space-y-1.5">
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openEntryModal('${m.id}')" class="py-2.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1 transition shadow-sm">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Add / එක් කරන්න</span>
+              </button>
+              <button onclick="openCleanModal('${m.id}')" class="py-2.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Clean / පිරිසිදු</span>
+              </button>
+            </div>
+            <button onclick="openMachineLogModal('${m.id}')" class="w-full py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="history" class="w-3.5 h-3.5 text-blue-600"></i>
+              <span>View Log / වාර්තා</span>
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      lucide.createIcons();
+    }
+
+    // Render QR Codes Grid
+    function renderQRCodes() {
+      const container = document.getElementById('print-area');
+      container.innerHTML = '';
+
+      const baseUrl = window.location.href.split('?')[0];
+
+      machines.forEach(m => {
+        const qrUrl = `${baseUrl}?machine=${encodeURIComponent(m.id)}`;
+        const card = document.createElement('div');
+        card.className = 'qr-print-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col items-center text-center';
+        card.innerHTML = `
+          <span class="text-[11px] font-bold tracking-widest text-slate-500 uppercase">6 LINE - MAS</span>
+          <h3 class="text-2xl font-extrabold text-slate-900 mt-0.5 mb-2">${m.id}</h3>
+          <div id="qr-${m.id}" class="p-2 bg-white border border-slate-200 rounded-xl mb-2"></div>
+          <p class="text-[11px] font-semibold text-slate-600">Scan to Add Garments / Clean</p>
+          <p class="text-[10px] text-slate-400">ගාමන්ට් ඇතුළත් කිරීමට Scan කරන්න</p>
+        `;
+        container.appendChild(card);
+
+        new QRCode(document.getElementById(`qr-${m.id}`), {
+          text: qrUrl,
+          width: 128,
+          height: 128,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      });
+    }
+
+    // Populate History Machine Filter
+    function populateHistoryFilter() {
+      const sel = document.getElementById('history-filter-machine');
+      const currentVal = sel.value || 'all';
+      sel.innerHTML = '<option value="all">All Machines / සියලු මැශින්</option>';
+      machines.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = `Machine ${m.id}`;
+        sel.appendChild(opt);
+      });
+      sel.value = currentVal;
+    }
+
+    // Render History Table
+    function renderHistory() {
+      populateHistoryFilter();
+      const machineFilter = document.getElementById('history-filter-machine').value;
+      const shiftFilter = document.getElementById('history-filter-shift').value;
+      const searchQ = (document.getElementById('history-search-input')?.value || '').trim().toLowerCase();
+
+      const filtered = historyLogs.filter(log => {
+        const matchMachine = machineFilter === 'all' || log.machineId === machineFilter;
+        const matchShift = shiftFilter === 'all' || log.shift === shiftFilter;
+        const matchSearch = !searchQ ||
+          (log.etf && String(log.etf).toLowerCase().includes(searchQ)) ||
+          (log.style && String(log.style).toLowerCase().includes(searchQ)) ||
+          (log.machineId && String(log.machineId).toLowerCase().includes(searchQ));
+        return matchMachine && matchShift && matchSearch;
+      });
+
+      const tbody = document.getElementById('history-tbody');
+      const empty = document.getElementById('history-empty');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      filtered.forEach(log => {
+        const dt = new Date(log.timestamp);
+        const dateStr = dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeStr = dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        const isCleaned = log.action === 'CLEANED';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="px-4 py-3 whitespace-nowrap text-slate-600">
+            <div class="font-medium text-slate-800">${dateStr}</div>
+            <div class="text-[11px] text-slate-400">${timeStr}</div>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap font-extrabold text-slate-900">${log.machineId}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isCleaned ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">
+              ${isCleaned ? 'CLEANED' : 'ADDED'}
+            </span>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap text-right font-bold ${isCleaned ? 'text-emerald-600' : 'text-slate-900'}">
+            ${isCleaned ? '0 (Reset)' : `+${log.qty}`}
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-700">${log.etf}</td>
+          <td class="px-4 py-3 whitespace-nowrap text-slate-600">${log.style || '-'}</td>
+          <td class="px-4 py-3 whitespace-nowrap text-center">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-slate-100 font-bold text-slate-700 text-xs">${log.shift}</span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Export History to CSV
+    function exportCSV() {
+      if (historyLogs.length === 0) {
+        showToast('Export කිරීමට වාර්තා නොමැත', 'warning');
+        return;
+      }
+      const headers = ['Date', 'Time', 'Machine No', 'Action', 'Quantity', 'EPF / ETF No', 'Style', 'Shift'];
+      const rows = historyLogs.map(log => {
+        const dt = new Date(log.timestamp);
+        return [
+          dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+          log.machineId,
+          log.action,
+          log.qty,
+          log.etf,
+          log.style || '-',
+          log.shift
+        ];
+      });
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MAS_6LINE_Wool_Log_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV ගොනුව Download විය!', 'success');
+    }
+
+    // Machine-Specific Details & History Log Modal
+    function openMachineLogModal(machineId) {
+      activeLogMachineId = machineId;
+      renderMachineLogModal(machineId);
+      const modal = document.getElementById('machine-log-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeMachineLogModal() {
+      activeLogMachineId = null;
+      const modal = document.getElementById('machine-log-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderMachineLogModal(machineId) {
+      const m = machines.find(x => x.id === machineId);
+      document.getElementById('machine-log-title').textContent = machineId;
+      document.getElementById('machine-log-current-qty').textContent = `${m ? m.count : 0} / 200`;
+      document.getElementById('machine-log-last-updated').textContent = m ? formatDateTime(m.lastAddedAt || m.lastCleaned) : '-';
+
+      const logs = historyLogs.filter(log => log.machineId === machineId);
+      document.getElementById('machine-log-count-badge').textContent = `${logs.length} ${logs.length === 1 ? 'entry' : 'entries'}`;
+
+      const tbody = document.getElementById('machine-log-tbody');
+      const empty = document.getElementById('machine-log-empty');
+      tbody.innerHTML = '';
+
+      if (logs.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      logs.forEach(log => {
+        const dt = new Date(log.timestamp);
+        const dateStr = dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeStr = dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        const isCleaned = log.action === 'CLEANED';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 whitespace-nowrap text-slate-600">
+            <div class="font-medium text-slate-800">${dateStr}</div>
+            <div class="text-[11px] text-slate-400">${timeStr}</div>
+          </td>
+          <td class="px-4 py-2.5 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isCleaned ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">
+              ${isCleaned ? 'CLEANED' : 'ADDED'}
+            </span>
+          </td>
+          <td class="px-4 py-2.5 whitespace-nowrap text-right font-bold ${isCleaned ? 'text-emerald-600' : 'text-slate-900'}">
+            ${isCleaned ? '0 (Reset)' : `+${log.qty}`}
+          </td>
+          <td class="px-4 py-2.5 whitespace-nowrap font-semibold text-slate-700">${log.etf}</td>
+          <td class="px-4 py-2.5 whitespace-nowrap text-slate-600">${log.style || '-'}</td>
+          <td class="px-4 py-2.5 whitespace-nowrap text-center">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-slate-100 font-bold text-slate-700 text-xs">${log.shift}</span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportMachineCSV() {
+      if (!activeLogMachineId) return;
+      const logs = historyLogs.filter(log => log.machineId === activeLogMachineId);
+      if (logs.length === 0) {
+        showToast('Export කිරීමට වාර්තා නොමැත', 'warning');
+        return;
+      }
+      const headers = ['Date', 'Time', 'Machine No', 'Action', 'Quantity', 'EPF / ETF No', 'Style', 'Shift'];
+      const rows = logs.map(log => {
+        const dt = new Date(log.timestamp);
+        return [
+          dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+          log.machineId,
+          log.action,
+          log.qty,
+          log.etf,
+          log.style || '-',
+          log.shift
+        ];
+      });
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MAS_6LINE_${activeLogMachineId}_Log_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`මැශින් ${activeLogMachineId} CSV Download විය!`, 'success');
+    }
+
+    // Shift selector helper
+    function selectShift(prefix, shift) {
+      document.getElementById(`${prefix}-shift`).value = shift;
+      const activeColor = prefix === 'clean' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-blue-600 bg-blue-600 text-white';
+      document.querySelectorAll(`.${prefix}-shift-btn`).forEach(btn => {
+        if (btn.dataset.shift === shift) {
+          btn.className = `${prefix}-shift-btn py-2.5 rounded-xl font-bold text-sm border-2 ${activeColor} transition`;
+        } else {
+          btn.className = `${prefix}-shift-btn py-2.5 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition`;
+        }
+      });
+    }
+
+    // Quick quantity buttons
+    function addQuickQty(amount) {
+      const input = document.getElementById('entry-qty');
+      const current = parseInt(input.value, 10) || 0;
+      input.value = current + amount;
+    }
+
+    // Entry Modal
+    function openEntryModal(machineId) {
+      const m = machines.find(x => x.id === machineId);
+      if (!m) return;
+      document.getElementById('entry-machine-id').value = m.id;
+      document.getElementById('entry-machine-title').textContent = m.id;
+      document.getElementById('entry-current-count').textContent = `${m.count} / 200`;
+      document.getElementById('entry-qty').value = '';
+      if (m.lastStyle && m.lastStyle !== '-') {
+        document.getElementById('entry-style').value = m.lastStyle;
+      }
+      selectShift('entry', 'A');
+      const modal = document.getElementById('entry-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeEntryModal() {
+      const modal = document.getElementById('entry-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchToCleanFromEntry() {
+      const machineId = document.getElementById('entry-machine-id').value;
+      closeEntryModal();
+      openCleanModal(machineId);
+    }
+
+    async function submitGarmentEntry(e) {
+      e.preventDefault();
+      const machineId = document.getElementById('entry-machine-id').value;
+      const etf = document.getElementById('entry-etf').value.trim();
+      const style = document.getElementById('entry-style').value.trim().toUpperCase();
+      const shift = document.getElementById('entry-shift').value;
+      const qty = parseInt(document.getElementById('entry-qty').value, 10);
+
+      if (!qty || qty <= 0) {
+        showToast('කරුණාකර නිවැරදි ගාමන්ට් ගණනක් ඇතුළත් කරන්න', 'error');
+        return;
+      }
+
+      const m = machines.find(x => x.id === machineId);
+      if (!m) return;
+
+      const nowIso = new Date().toISOString();
+      const newCount = m.count + qty;
+      const logEntry = {
+        timestamp: nowIso,
+        machineId: m.id,
+        action: 'ADDED',
+        qty,
+        etf,
+        style,
+        shift
+      };
+
+      // Optimistic local update
+      m.count = newCount;
+      m.lastAddedAt = nowIso;
+      m.lastEtf = etf;
+      m.lastStyle = style;
+      m.lastShift = shift;
+      historyLogs.unshift(logEntry);
+
+      closeEntryModal();
+      renderDashboard();
+      if (activeLogMachineId === m.id && !document.getElementById('machine-log-modal').classList.contains('hidden')) {
+        renderMachineLogModal(m.id);
+      }
+
+      // Save to Firestore Online
+      if (db && currentUser) {
+        try {
+          await updateDoc(getMachineDoc(m.id), {
+            count: newCount,
+            lastAddedAt: nowIso,
+            lastEtf: etf,
+            lastStyle: style,
+            lastShift: shift
+          });
+          await addDoc(getHistoryCol(), logEntry);
+        } catch (err) {
+          console.error('Save error:', err);
+          showToast('Online Save දෝෂයකි. නැවත උත්සාහ කරන්න.', 'error');
+          return;
+        }
+      }
+
+      if (newCount >= CRITICAL_LIMIT) {
+        showToast(`⚠️ මැශින් ${m.id}: ${newCount} ගාමන්ට්! වහාම පිරිසිදු කරන්න!`, 'error');
+      } else if (newCount >= WARNING_LIMIT) {
+        showToast(`මැශින් ${m.id}: ${newCount} ගාමන්ට්! ඉක්මනින් පිරිසිදු කරන්න.`, 'warning');
+      } else {
+        showToast(`මැශින් ${m.id} වෙත ගාමන්ට් +${qty} Online Save විය!`, 'success');
+      }
+    }
+
+    // Clean Modal
+    function openCleanModal(machineId) {
+      const m = machines.find(x => x.id === machineId);
+      if (!m) return;
+      document.getElementById('clean-machine-id').value = m.id;
+      document.getElementById('clean-machine-title').textContent = m.id;
+      document.getElementById('clean-etf').value = '';
+      selectShift('clean', 'A');
+      const modal = document.getElementById('clean-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeCleanModal() {
+      const modal = document.getElementById('clean-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitCleanAction(e) {
+      e.preventDefault();
+      const machineId = document.getElementById('clean-machine-id').value;
+      const etf = document.getElementById('clean-etf').value.trim();
+      const shift = document.getElementById('clean-shift').value;
+
+      const m = machines.find(x => x.id === machineId);
+      if (!m) return;
+
+      const nowIso = new Date().toISOString();
+      const logEntry = {
+        timestamp: nowIso,
+        machineId: m.id,
+        action: 'CLEANED',
+        qty: 0,
+        etf,
+        style: '-',
+        shift
+      };
+
+      // Optimistic local update
+      m.count = 0;
+      m.lastCleaned = nowIso;
+      m.lastEtf = etf;
+      m.lastShift = shift;
+      historyLogs.unshift(logEntry);
+
+      closeCleanModal();
+      renderDashboard();
+      if (activeLogMachineId === m.id && !document.getElementById('machine-log-modal').classList.contains('hidden')) {
+        renderMachineLogModal(m.id);
+      }
+
+      // Save to Firestore Online
+      if (db && currentUser) {
+        try {
+          await updateDoc(getMachineDoc(m.id), {
+            count: 0,
+            lastCleaned: nowIso,
+            lastEtf: etf,
+            lastShift: shift
+          });
+          await addDoc(getHistoryCol(), logEntry);
+        } catch (err) {
+          console.error('Clean save error:', err);
+          showToast('Online Save දෝෂයකි. නැවත උත්සාහ කරන්න.', 'error');
+          return;
+        }
+      }
+
+      showToast(`මැශින් ${m.id} පිරිසිදු කළ බව Online සටහන් කළා (Reset to 0)!`, 'success');
+    }
+
+    // Add New Machine Modal
+    function openAddMachineModal() {
+      document.getElementById('new-machine-no').value = '';
+      const modal = document.getElementById('add-machine-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAddMachineModal() {
+      const modal = document.getElementById('add-machine-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitNewMachine(e) {
+      e.preventDefault();
+      const id = document.getElementById('new-machine-no').value.trim().toUpperCase();
+      if (!id) return;
+      if (machines.some(m => m.id === id)) {
+        showToast(`මැශින් ${id} දැනටමත් පද්ධතියේ ඇත!`, 'warning');
+        return;
+      }
+
+      const newMachine = {
+        id,
+        count: 0,
+        lastCleaned: null,
+        lastAddedAt: null,
+        lastStyle: '-',
+        lastEtf: '-',
+        lastShift: '-',
+        order: machines.length
+      };
+
+      machines.push(newMachine);
+      closeAddMachineModal();
+      renderDashboard();
+
+      if (db && currentUser) {
+        try {
+          await setDoc(getMachineDoc(id), newMachine);
+        } catch (err) {
+          console.error('Add machine error:', err);
+          showToast('Online Machine Add දෝෂයකි.', 'error');
+          return;
+        }
+      }
+
+      showToast(`නව මැශින් ${id} Online සාර්ථකව එක් කළා!`, 'success');
+    }
+
+    // Reset All Data Modal
+    function openResetAllModal() {
+      const modal = document.getElementById('reset-all-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeResetAllModal() {
+      const modal = document.getElementById('reset-all-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function confirmResetAllData() {
+      const btn = document.getElementById('confirm-reset-all-btn');
+      btn.disabled = true;
+      btn.textContent = 'Resetting...';
+
+      try {
+        if (db && currentUser) {
+          // Reset all machine counts & metadata to 0
+          await Promise.all(
+            machines.map(m =>
+              updateDoc(getMachineDoc(m.id), {
+                count: 0,
+                lastCleaned: new Date().toISOString(),
+                lastAddedAt: null,
+                lastStyle: '-',
+                lastEtf: '-',
+                lastShift: '-'
+              })
+            )
+          );
+
+          // Delete all history documents
+          const histSnap = await getDocs(getHistoryCol());
+          await Promise.all(histSnap.docs.map(d => deleteDoc(getHistoryDoc(d.id))));
+        } else {
+          machines.forEach(m => {
+            m.count = 0;
+            m.lastAddedAt = null;
+            m.lastStyle = '-';
+            m.lastEtf = '-';
+            m.lastShift = '-';
+          });
+          historyLogs = [];
+        }
+
+        closeResetAllModal();
+        renderDashboard();
+        renderHistory();
+        showToast('සියලුම දත්ත සාර්ථකව Reset කළා!', 'success');
+      } catch (err) {
+        console.error('Reset all error:', err);
+        showToast('Reset කිරීමේදී දෝෂයක් ඇතිවිය.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i><span>Yes, Reset All</span>';
+        lucide.createIcons();
+      }
+    }
+
+    // Expose functions globally for inline HTML handlers
+    window.switchTab = switchTab;
+    window.setFilter = setFilter;
+    window.renderDashboard = renderDashboard;
+    window.renderHistory = renderHistory;
+    window.exportCSV = exportCSV;
+    window.openMachineLogModal = openMachineLogModal;
+    window.closeMachineLogModal = closeMachineLogModal;
+    window.exportMachineCSV = exportMachineCSV;
+    window.selectShift = selectShift;
+    window.addQuickQty = addQuickQty;
+    window.openEntryModal = openEntryModal;
+    window.closeEntryModal = closeEntryModal;
+    window.switchToCleanFromEntry = switchToCleanFromEntry;
+    window.submitGarmentEntry = submitGarmentEntry;
+    window.openCleanModal = openCleanModal;
+    window.closeCleanModal = closeCleanModal;
+    window.submitCleanAction = submitCleanAction;
+    window.openAddMachineModal = openAddMachineModal;
+    window.closeAddMachineModal = closeAddMachineModal;
+    window.submitNewMachine = submitNewMachine;
+    window.openResetAllModal = openResetAllModal;
+    window.closeResetAllModal = closeResetAllModal;
+    window.confirmResetAllData = confirmResetAllData;
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      renderDashboard();
+      initCloudSync();
+    });
+  </script>
+</body>
+</html>
